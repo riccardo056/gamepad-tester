@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gamepad Button Tester</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#000;color:#fff;font-family:'Courier New',monospace;padding:20px;}
+h1{color:#FFD700;font-size:18px;margin-bottom:16px;letter-spacing:2px;}
+h2{color:#00FFFF;font-size:13px;margin:16px 0 8px;letter-spacing:1px;}
+.gp{background:#111;border:1px solid #333;border-radius:6px;padding:12px;margin-bottom:16px;}
+.gp-name{color:#aaa;font-size:11px;margin-bottom:10px;}
+.btns{display:flex;flex-wrap:wrap;gap:6px;}
+.btn{width:48px;height:48px;border-radius:6px;border:2px solid #333;background:#1a1a1a;display:flex;align-items:center;justify-content:center;font-size:12px;color:#555;transition:all 0.05s;}
+.btn.active{background:#FFD700;color:#000;border-color:#FFD700;font-weight:bold;}
+.axes{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;}
+.axis{font-size:11px;color:#888;background:#0a0a0a;padding:4px 8px;border-radius:3px;}
+.axis span{color:#00FF66;}
+#status{color:#FF6600;font-size:12px;margin-bottom:12px;min-height:18px;}
+.pressed-log{background:#0a1a0a;border:1px solid #1a3a1a;border-radius:4px;padding:10px;margin-top:16px;font-size:12px;color:#00FF66;min-height:60px;}
+.pressed-log .entry{margin-bottom:2px;}
+</style>
+</head><body>
+<h1>GAMEPAD BUTTON TESTER</h1>
+<div id="status">In attesa del gamepad... (premi un tasto sul controller)</div>
+<div id="gamepads"></div>
+<div class="pressed-log">
+  <div style="color:#555;font-size:11px;margin-bottom:6px;">LOG PULSANTI PREMUTI:</div>
+  <div id="log"></div>
+</div>
+<script>
+var state={};
+var logEntries=[];
+
+function render(){
+  var gps=[];
+  try{gps=navigator.getGamepads?Array.from(navigator.getGamepads()):[];}catch(e){}
+  var connected=gps.filter(Boolean);
+  
+  document.getElementById('status').textContent=
+    connected.length>0 ? connected.length+' controller connesso/i' : 'Nessun controller rilevato — premi un tasto';
+
+  var container=document.getElementById('gamepads');
+  container.innerHTML='';
+  
+  connected.forEach(function(gp,gi){
+    var div=document.createElement('div');
+    div.className='gp';
+    div.innerHTML='<div class="gp-name">Controller '+gi+': '+gp.id+'</div>';
+    
+    var btnsDiv=document.createElement('div');
+    btnsDiv.className='btns';
+    gp.buttons.forEach(function(b,i){
+      var btn=document.createElement('div');
+      btn.className='btn'+(b.pressed?' active':'');
+      btn.textContent=i;
+      btnsDiv.appendChild(btn);
+      
+      // Log quando premuto
+      var key='gp'+gi+'_btn'+i;
+      if(b.pressed&&!state[key]){
+        state[key]=true;
+        var entry=document.createElement('div');
+        entry.className='entry';
+        entry.textContent='► Controller '+gi+' — Pulsante '+i+' PREMUTO';
+        document.getElementById('log').prepend(entry);
+        logEntries.push(entry);
+        if(logEntries.length>20){
+          var old=logEntries.shift();
+          if(old.parentNode)old.parentNode.removeChild(old);
+        }
+      } else if(!b.pressed){
+        delete state[key];
+      }
+    });
+    div.appendChild(btnsDiv);
+    
+    var axesDiv=document.createElement('div');
+    axesDiv.className='axes';
+    gp.axes.forEach(function(a,i){
+      var ax=document.createElement('div');
+      ax.className='axis';
+      ax.innerHTML='Asse '+i+': <span>'+a.toFixed(2)+'</span>';
+      axesDiv.appendChild(ax);
+    });
+    div.appendChild(axesDiv);
+    container.appendChild(div);
+  });
+  
+  requestAnimationFrame(render);
+}
+
+window.addEventListener('gamepadconnected',function(e){
+  document.getElementById('status').textContent='Controller connesso: '+e.gamepad.id;
+});
+window.addEventListener('gamepaddisconnected',function(e){
+  document.getElementById('status').textContent='Controller disconnesso';
+});
+
+render();
+</script>
+</body></html>
